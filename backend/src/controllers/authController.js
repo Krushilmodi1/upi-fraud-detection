@@ -7,7 +7,7 @@ const generateToken = (id) => {
 
 const register = async (req, res) => {
     try {
-        const { name, email, password, role } = req.body;
+        const { name, email, password } = req.body;
 
         if (!name || !email || !password) {
             return res.status(400).json({ 
@@ -16,7 +16,8 @@ const register = async (req, res) => {
             });
         }
 
-        const userExists = await User.findOne({ email });
+        const cleanEmail = String(email).trim().toLowerCase();
+        const userExists = await User.findOne({ email: cleanEmail });
         if (userExists) {
             return res.status(400).json({ 
                 success: false, 
@@ -24,11 +25,12 @@ const register = async (req, res) => {
             });
         }
 
+        // Always assign standard user role on self-registration (prevent role escalation)
         const user = await User.create({ 
-            name, 
-            email, 
+            name: String(name).trim(), 
+            email: cleanEmail, 
             password, 
-            role: role || 'user' 
+            role: 'user' 
         });
 
         const token = generateToken(user._id);
