@@ -1,34 +1,61 @@
+const axios = require("axios");
 const Complaint = require("../models/complaint");
 
 const submitComplaint = async (req, res) => {
     try {
         const { subject, category, description, transactionId, amount } = req.body;
 
-        // Auto-priority logic
         let priority = "low";
         let autoStatus = "pending";
-        const desc = (description || "").toLowerCase();
-        const subj = (subject || "").toLowerCase();
+        let predictedIntent = "";
+        let triageConfidence = 0;
+        let triageSource = "rule_fallback";
+        let mlSuggestedReply = "";
 
-        const criticalKeywords = [
-            "scam",
-            "hacked",
-            "stolen",
-            "fraud",
-            "lost money",
-            "cheated",
-            "blocked",
-            "unauthorized",
-        ];
-        const isCritical = criticalKeywords.some(
-            (k) => desc.includes(k) || subj.includes(k),
-        );
+        if (process.env.ML_API_URL) {
+            try {
+                const mlTriage = await axios.post(
+                    `${process.env.ML_API_URL}/triage-complaint`,
+                    { subject, description, category, amount: Number(amount) || 0 },
+                    { timeout: 4000 },
+                );
+                predictedIntent = mlTriage.data.predicted_intent || "";
+                triageConfidence = mlTriage.data.confidence || 0;
+                priority = mlTriage.data.recommended_priority || "medium";
+                mlSuggestedReply = mlTriage.data.suggested_reply || "";
+                triageSource = "ml_nlp";
+                if (priority === "high") {
+                    autoStatus = "reviewing";
+                }
+            } catch (mlErr) {
+                console.warn("ML triage fallback to rule engine:", mlErr.message);
+            }
+        }
 
-        if (amount > 50000 || isCritical || category === "fraud") {
-            priority = "high";
-            autoStatus = "reviewing"; // auto move to reviewing for critical
-        } else if (amount > 5000 || category === "dispute") {
-            priority = "medium";
+        if (triageSource === "rule_fallback") {
+            const desc = (description || "").toLowerCase();
+            const subj = (subject || "").toLowerCase();
+
+            const criticalKeywords = [
+                "scam",
+                "hacked",
+                "stolen",
+                "fraud",
+                "lost money",
+                "cheated",
+                "blocked",
+                "unauthorized",
+            ];
+            const isCritical = criticalKeywords.some(
+                (k) => desc.includes(k) || subj.includes(k),
+            );
+
+            if (amount > 50000 || isCritical || category === "fraud") {
+                priority = "high";
+                autoStatus = "reviewing"; // auto move to reviewing for critical
+            } else if (amount > 5000 || category === "dispute") {
+                priority = "medium";
+            }
         }
 
         const complaint = await Complaint.create({
@@ -41,21 +68,26 @@ const submitComplaint = async (req, res) => {
             transactionId: transactionId || "",
             amount: amount || 0,
             priority,
+            predictedIntent,
+            triageConfidence,
+            triageSource,
             status: autoStatus,
         });
 
         // Auto-reply for low priority / non-critical
         if (priority === "low" && category !== "fraud") {
-
             const text = `${subject} ${description}`.toLowerCase();
 
             let aiReply = `Hello ${req.user.name},
 
 Thank you for contacting FraudGuard.
 
-After reviewing your complaint, here is our assessment:
+After reviewing your complaint${predictedIntent ? ` (detected intent: ${predictedIntent})` : ""}, here is our assessment:
 
 `;
+            if (mlSuggestedReply) {
+                aiReply += `${mlSuggestedReply}\n\n`;
+            }
 
             let matched = false;
 

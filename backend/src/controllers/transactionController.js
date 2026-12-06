@@ -19,9 +19,12 @@ const analyzeTransaction = async (req, res) => {
             userId: req.user._id,
             ...transactionData,
             isFraud: mlResult.is_fraud,
+            decision: mlResult.decision || (mlResult.is_fraud ? 'BLOCK' : 'ALLOW'),
             fraudProbability: mlResult.fraud_probability,
             riskScore: mlResult.risk_score,
             riskTier: mlResult.risk_tier,
+            topReasons: mlResult.top_reasons || [],
+            latencyMs: mlResult.latency_ms || 0,
             recommendations: mlResult.recommendations
         });
 

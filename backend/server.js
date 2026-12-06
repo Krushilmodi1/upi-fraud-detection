@@ -9,11 +9,17 @@ connectDB();
 
 const app = express();
 
+const defaultOrigins = [
+    'http://localhost:5173',
+    'http://localhost:3000',
+    'https://upi-frauddetection.netlify.app'
+];
+const envOrigins = process.env.CORS_ORIGINS
+    ? process.env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : [];
+
 app.use(cors({
-    origin: [
-        'http://localhost:5173',
-        'https://upi-frauddetection.netlify.app'
-    ],
+    origin: [...new Set([...defaultOrigins, ...envOrigins])],
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']

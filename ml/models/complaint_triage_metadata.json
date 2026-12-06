@@ -1,0 +1,29 @@
+{
+  "model_type": "TF-IDF (1-2 ngrams) + Logistic Regression",
+  "dataset_size": 120,
+  "classes": [
+    "account_kyc_help",
+    "money_debited_pending",
+    "refund_dispute",
+    "unauthorized_fraud",
+    "wrong_transfer"
+  ],
+  "intent_priority_map": {
+    "unauthorized_fraud": "high",
+    "money_debited_pending": "medium",
+    "wrong_transfer": "medium",
+    "refund_dispute": "low",
+    "account_kyc_help": "low"
+  },
+  "cv_5fold": {
+    "accuracy_mean": 0.8083,
+    "accuracy_std": 0.05,
+    "macro_f1_mean": 0.801,
+    "macro_f1_std": 0.0524
+  },
+  "holdout_test": {
+    "test_size": 24,
+    "accuracy": 0.8333,
+    "macro_f1": 0.8237
+  }
+}

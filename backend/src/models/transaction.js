@@ -19,10 +19,21 @@ const transactionSchema = new mongoose.Schema({
     is_weekend: { type: Number, default: 0 },
     is_night: { type: Number, default: 0 },
     month: { type: Number, default: 1 },
+    transaction_velocity: { type: Number, default: 0 },
+    failed_transaction_count: { type: Number, default: 0 },
+    amount_vs_sender_history: { type: Number, default: 1 },
     isFraud: { type: Boolean, default: false },
+    decision: { type: String, default: 'ALLOW' },
     fraudProbability: { type: Number, default: 0 },
     riskScore: { type: Number, default: 0 },
     riskTier: { type: String, default: 'Low' },
+    topReasons: [{
+        feature: String,
+        label: String,
+        shap_impact: Number,
+        direction: String
+    }],
+    latencyMs: { type: Number, default: 0 },
     recommendations: [{ type: String }]
 }, { timestamps: true });
 

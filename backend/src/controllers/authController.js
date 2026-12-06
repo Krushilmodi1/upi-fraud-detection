@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const User = require('../models/user');
 const jwt = require('jsonwebtoken');
 
@@ -105,4 +106,34 @@ const getMe = async (req, res) => {
     }
 };
 
-module.exports = { register, login, getMe };
+const demoLogin = async (req, res) => {
+    try {
+        const demoEmail = 'demo@fraudguard.in';
+        let user = await User.findOne({ email: demoEmail });
+        if (!user) {
+            user = await User.create({
+                name: 'Demo Recruiter',
+                email: demoEmail,
+                password: crypto.randomBytes(16).toString('hex'),
+                role: 'user'
+            });
+        }
+        const token = generateToken(user._id);
+        res.json({
+            success: true,
+            data: {
+                _id: user._id,
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                isDemo: true,
+                token
+            }
+        });
+    } catch (error) {
+        console.error('Demo login error:', error);
+        res.status(500).json({ success: false, error: error.message });
+    }
+};
+
+module.exports = { register, login, getMe, demoLogin };

@@ -7,8 +7,23 @@ import toast from "react-hot-toast";
 const Login = () => {
   const [form, setForm] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    try {
+      const res = await API.post("/auth/demo");
+      login(res.data.data, res.data.data.token);
+      toast.success("Logged in as Demo User!");
+      navigate("/fraud-detection");
+    } catch (err) {
+      toast.error(err.response?.data?.error || "Demo login failed");
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -59,10 +74,18 @@ const Login = () => {
           </div>
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || demoLoading}
             className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold transition disabled:opacity-50"
           >
             {loading ? "Logging in..." : "Login"}
+          </button>
+          <button
+            type="button"
+            onClick={handleDemoLogin}
+            disabled={loading || demoLoading}
+            className="w-full bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-600/60 py-3 rounded-lg font-semibold transition disabled:opacity-50"
+          >
+            {demoLoading ? "Starting Demo..." : "⚡ Try Live Demo (1-Click)"}
           </button>
         </form>
         <p className="text-gray-400 text-center mt-6">

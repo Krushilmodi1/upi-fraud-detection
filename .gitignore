@@ -1,8 +1,23 @@
+# Dependencies & environments
 node_modules/
-dist/
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment secrets
 .env
 .env.*
 !.env.example
-__pycache__/
-*.pyc
+backend/.env
+frontend/.env
+
+# Build outputs
+frontend/dist/
+dist/
+build/
+
+# OS / Editor
 .DS_Store
+Thumbs.db

@@ -27,6 +27,9 @@ const complaintSchema = new mongoose.Schema({
         enum: ['low', 'medium', 'high'],
         default: 'medium'
     },
+    predictedIntent: { type: String, default: '' },
+    triageConfidence: { type: Number, default: 0 },
+    triageSource: { type: String, default: 'rule_fallback' },
     adminReply: { type: String, default: '' },
     repliedAt: { type: Date },
     repliedBy: { type: String, default: '' }
